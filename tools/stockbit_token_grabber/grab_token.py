@@ -40,6 +40,7 @@ import json
 import time
 import random
 import base64
+import subprocess
 import urllib.request
 import urllib.parse
 from datetime import datetime, timezone
@@ -161,20 +162,52 @@ def handle_alerts(rc: int):
         _write_state(st)
 
 
-def post_token(token: str) -> dict:
-    body = json.dumps({"token": token}).encode()
-    req = urllib.request.Request(
-        ENDPOINT, data=body, method="POST",
-        headers={
-            "Content-Type": "application/json",
-            "X-Webhook-Secret": SECRET,
-            # Cloudflare blocks the default "Python-urllib" UA (403); a browser UA passes.
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                          "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read().decode())
+# 2026-09-04 finding: sending the token via urllib IN THIS PROCESS started
+# failing consistently with a DNS resolution error (`getaddrinfo failed`) for
+# the exact same host that a brand-new `python -c` process resolves instantly
+# — every time, with retries, right after Chromium/Playwright had run in this
+# process. So it isn't a real DNS/network outage — something Chromium/
+# Playwright leaves behind in-process breaks this process's own resolver.
+# Fix: do the actual send from a completely fresh subprocess, which sidesteps
+# whatever that side effect is. Reads SERVER/SECRET from the inherited
+# environment (subprocess.run inherits the parent env by default) and the
+# token via stdin (never on the command line / process list).
+_SEND_SCRIPT = r"""
+import sys, os, json, urllib.request
+token = sys.stdin.read()
+server = os.environ.get("STOCKBIT_GRABBER_SERVER", "")
+secret = os.environ.get("STOCKBIT_GRABBER_WEBHOOK_SECRET", "")
+req = urllib.request.Request(
+    server.rstrip("/") + "/api/v1/internal/update-token",
+    data=json.dumps({"token": token}).encode(), method="POST",
+    headers={
+        "Content-Type": "application/json",
+        "X-Webhook-Secret": secret,
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+    },
+)
+with urllib.request.urlopen(req, timeout=20) as resp:
+    print(resp.read().decode())
+"""
+
+
+def post_token(token: str, attempts: int = 3) -> dict:
+    last_err = None
+    for attempt in range(1, attempts + 1):
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-c", _SEND_SCRIPT],
+                input=token, capture_output=True, text=True, timeout=30,
+            )
+            if proc.returncode != 0:
+                raise RuntimeError(proc.stderr.strip()[-500:] or f"subprocess exit {proc.returncode}")
+            return json.loads(proc.stdout.strip())
+        except Exception as e:
+            last_err = e
+            if attempt < attempts:
+                print(f"post_token attempt {attempt}/{attempts} failed ({e}), retrying...")
+                time.sleep(5)
+    raise last_err
 
 
 # JS that drops cached access-token JWTs from localStorage/sessionStorage but
