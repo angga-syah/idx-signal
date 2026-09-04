@@ -1,0 +1,55 @@
+version: "3.9"
+
+# Local development stack. Not the production deployment (production runs
+# these same images as part of a larger shared stack) - this just wires up
+# Postgres + backend + frontend standalone so the project can be tried with
+# a single `docker compose up`.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=idx_user
+      - POSTGRES_PASSWORD=idx_local_dev
+      - POSTGRES_DB=idx_signal
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U idx_user -d idx_signal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    env_file:
+      - backend/.env
+    environment:
+      - DATABASE_URL=postgresql://idx_user:idx_local_dev@postgres:5432/idx_signal
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+      args:
+        BACKEND_URL: http://backend:8000
+    environment:
+      - BACKEND_URL=http://backend:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

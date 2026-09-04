@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <!-- Background Modern: Deep Radial Gradient -->
+    <radialGradient id="bgGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(256 256) rotate(90) scale(350)">
+      <stop offset="0" stop-color="#1e293b" />
+      <stop offset="1" stop-color="#020617" />
+    </radialGradient>
+
+    <!-- Vibrant Gradient Line (Electric Blue to Success Green) -->
+    <linearGradient id="lineGrad" x1="64" y1="400" x2="448" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3b82f6" /> <!-- Blue -->
+      <stop offset="0.5" stop-color="#06b6d4" /> <!-- Cyan -->
+      <stop offset="1" stop-color="#22c55e" /> <!-- Green -->
+    </linearGradient>
+
+    <!-- Modern Soft Glow Filter -->
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="
+        1 0 0 0 0
+        0 1 0 0 0
+        0 0 1 0 0
+        0 0 0 0.5 0" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background Squircle (Standard App Icon Shape) -->
+  <rect width="512" height="512" rx="128" fill="url(#bgGrad)" />
+
+  <!-- Abstract Trend Line (Outer Glow Layer) -->
+  <path d="M80 384 C 180 384, 220 320, 280 200 S 380 112, 432 112" 
+        stroke="url(#lineGrad)" 
+        stroke-width="32" 
+        stroke-linecap="round" 
+        stroke-linejoin="round"
+        stroke-opacity="0.4"
+        filter="url(#glow)" />
+
+  <!-- Abstract Trend Line (Core Layer) -->
+  <path d="M80 384 C 180 384, 220 320, 280 200 S 380 112, 432 112" 
+        stroke="url(#lineGrad)" 
+        stroke-width="16" 
+        stroke-linecap="round" 
+        stroke-linejoin="round" />
+
+  <!-- The Signal Dot (Pulse Effect) -->
+  <circle cx="432" cy="112" r="24" fill="#22c55e" filter="url(#glow)" />
+  <circle cx="432" cy="112" r="10" fill="#ffffff" />
+
+</svg>

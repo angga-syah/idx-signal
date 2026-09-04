@@ -1,0 +1,67 @@
+# ── Python ──────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Environment / Secrets ────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Node / Next.js ───────────────────────────────────────────────────────────
+node_modules/
+.next/
+.next_incoming/
+out/
+.turbo/
+*.tsbuildinfo
+
+# ── Database ─────────────────────────────────────────────────────────────────
+db.sql
+*.dump
+*.sqlite
+*.db
+
+# ── Backtest / Analysis outputs ──────────────────────────────────────────────
+backend/backtest_results/
+backend/combo_period_results/
+backend/validation_results/
+backend/plan_output.txt
+
+# ── Debug / scratch scripts ──────────────────────────────────────────────────
+debug_*.py
+audit_*.py
+*.bak
+
+# ── Browser automation profile (cache/cookies, never commit) ─────────────────
+tools/*/profile/
+tools/*/*.log
+tools/*/state.json
+tools/*/run.lock
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+nohup.out
+
+# ── OS ───────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── IDE ──────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── Claude Code (local permissions, not project config) ──────────────────────
+.claude/
